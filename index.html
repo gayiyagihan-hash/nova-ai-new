@@ -2,22 +2,40 @@
 <html lang="si">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Nova AI</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;700&display=swap" rel="stylesheet">
 <style>
     * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family:'Noto Sans Sinhala',sans-serif; background:#212121; color:#ececec; height:100vh; display:flex; overflow:hidden; }
-  .sidebar { width:260px; background:#171717; padding:12px; display:flex; flex-direction:column; }
+  body { font-family:'Noto Sans Sinhala',sans-serif; background:#212121; color:#ececec; height:100dvh; display:flex; overflow:hidden; }
+  .sidebar { width:260px; background:#171717; padding:12px; display:flex; flex-direction:column; flex-shrink:0; }
   .logo { padding:10px; font-size:18px; font-weight:700; }
-  .new-chat { background:transparent; border:1px solid #2f2f2f; color:white; padding:12px; border-radius:10px; cursor:pointer; margin:10px 0; text-align:left; }
-  .main { flex:1; display:flex; flex-direction:column; }
+  .new-chat { background:transparent; border:1px solid #2f2f2f; color:white; padding:12px; border-radius:10px; cursor:pointer; margin:10px 0; text-align:left; font-family:inherit; }
+  .main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  .topbar { display:none; padding:14px 16px; font-weight:700; border-bottom:1px solid #2f2f2f; align-items:center; justify-content:space-between; }
   #chat { flex:1; overflow-y:auto; padding:20px; max-width:800px; margin:0 auto; width:100%; }
-  .welcome { text-align:center; margin-top:80px; }
-  .input-area { padding:0 20px 20px; max-width:800px; margin:0 auto; width:100%; }
-  .input-box { display:flex; gap:10px; background:#2f2f2f; border-radius:28px; padding:8px 8px 8px 20px; align-items:center; }
-  .input-box input { flex:1; background:transparent; border:none; outline:none; color:white; font-size:16px; padding:10px 0; }
-  .input-box button { width:40px; height:40px; border-radius:50%; border:none; background:white; cursor:pointer; }
+  .welcome { text-align:center; margin-top:60px; padding:0 16px; }
+  .welcome h1 { font-size:28px; line-height:1.4; }
+  .welcome p { color:#999; margin-top:10px; }
+  .suggest { display:flex; gap:8px; justify-content:center; margin-top:24px; flex-wrap:wrap; }
+  .suggest button { background:#2f2f2f; border:1px solid #3a3a3a; color:#ececec; padding:10px 14px; border-radius:20px; cursor:pointer; font-family:inherit; }
+  .msg { padding:14px 0; line-height:1.8; word-wrap:break-word; }
+  .input-area { padding:0 16px 16px; max-width:800px; margin:0 auto; width:100%; }
+  .input-box { display:flex; gap:10px; background:#2f2f2f; border-radius:28px; padding:6px 6px 6px 18px; align-items:center; }
+  .input-box input { flex:1; background:transparent; border:none; outline:none; color:white; font-size:16px; font-family:inherit; padding:10px 0; min-width:0; }
+  .input-box button { width:42px; height:42px; border-radius:50%; border:none; background:white; cursor:pointer; font-size:18px; flex-shrink:0; }
+  .note { text-align:center; font-size:11px; color:#777; margin-top:8px; }
+
+  /* 📱 Phone එකට */
+  @media (max-width: 768px) {
+    .sidebar { display:none; }
+    .topbar { display:flex; }
+    .welcome { margin-top:40px; }
+    .welcome h1 { font-size:24px; }
+    #chat { padding:16px 16px; }
+    .input-area { padding:0 12px 12px; }
+    .suggest button { font-size:13px; }
+  }
 </style>
 </head>
 <body>
@@ -28,10 +46,16 @@
   <div id="historyList"></div>
 </div>
 <div class="main">
+  <div class="topbar"><span>✨ Nova AI</span><button onclick="newChat()" style="background:#2f2f2f;color:white;border:none;padding:8px 12px;border-radius:8px;">＋ New</button></div>
   <div id="chat">
     <div id="welcome" class="welcome">
       <h1>මට මොනවද අහන්න ඕන? ✨</h1>
       <p>ඔයාට ඕන භාෂාවකින් අහන්න</p>
+      <div class="suggest">
+        <button onclick="askThis('සිංහලෙන් කතාවක් කියන්න')">📖 කතාවක්</button>
+        <button onclick="askThis('Write a poem about Sri Lanka')">✍️ Poem එකක්</button>
+        <button onclick="askThis('What is AI?')">🤖 AI කියන්නේ?</button>
+      </div>
     </div>
   </div>
   <div class="input-area">
@@ -39,21 +63,25 @@
       <input id="input" placeholder="Message Nova AI..." onkeydown="if(event.key==='Enter') send()">
       <button onclick="send()">↑</button>
     </div>
+    <div class="note">Nova AI can make mistakes.</div>
   </div>
 </div>
 <script>
-function newChat(){ document.getElementById('chat').innerHTML = `<div class="welcome"><h1>මට මොනවද අහන්න ඕන? ✨</h1></div>`; }
+function newChat(){ document.getElementById('chat').innerHTML = `<div class="welcome"><h1>මට මොනවද අහන්න ඕන? ✨</h1><p>ඔයාට ඕන භාෂාවකින් අහන්න</p></div>`; }
+function askThis(t){ document.getElementById('input').value = t; send(); }
 async function send(){
   let inp = document.getElementById('input');
-  let text = inp.value.trim();
-  if(!text) return;
+  let text = inp.value.trim(); if(!text) return;
   let w = document.getElementById('welcome'); if(w) w.remove();
   let chat = document.getElementById('chat');
-  chat.innerHTML += `<div style="padding:14px 0;"> <b>ඔයා:</b> ${text}</div>`;
-  inp.value = "";
+  chat.innerHTML += `<div class="msg"><b>ඔයා:</b> ${text}</div>`;
+  inp.value = ""; chat.scrollTop = chat.scrollHeight;
+  chat.innerHTML += `<div class="msg" id="typing"><b>Nova:</b> Typing... ●●●</div>`;
   let res = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({message: text})});
   let data = await res.json();
-  chat.innerHTML += `<div style="padding:14px 0;"> <b>Nova:</b> ${data.reply}</div>`;
+  document.getElementById('typing').remove();
+  chat.innerHTML += `<div class="msg"><b>Nova:</b> ${data.reply}</div>`;
+  chat.scrollTop = chat.scrollHeight;
 }
 </script>
 </body>
