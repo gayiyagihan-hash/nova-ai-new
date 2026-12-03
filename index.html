@@ -11,6 +11,12 @@ body{font-family:'Noto Sans Sinhala',sans-serif;background:#212121;color:#ececec
 .sidebar{width:260px;background:#171717;padding:12px;display:flex;flex-direction:column;flex-shrink:0}
 .logo{padding:10px;font-size:18px;font-weight:700}
 .new-chat{background:transparent;border:1px solid #2f2f2f;color:white;padding:12px;border-radius:10px;cursor:pointer;margin:10px 0;text-align:left;font-family:inherit}
+.history{flex:1;overflow-y:auto;margin-top:10px}
+.history-item{padding:10px;border-radius:8px;cursor:pointer;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ccc;display:flex;justify-content:space-between;gap:8px}
+.history-item:hover{background:#2f2f2f}
+.history-item.active{background:#2f2f2f}
+.del{color:#888;flex-shrink:0}
+.del:hover{color:#ff5555}
 .main{flex:1;display:flex;flex-direction:column;min-width:0}
 .topbar{display:flex;padding:14px 16px;font-weight:700;justify-content:space-between;align-items:center;border-bottom:1px solid #2f2f2f}
 .mode-bar{display:flex;gap:8px;justify-content:center;padding:10px}
@@ -34,8 +40,9 @@ body{font-family:'Noto Sans Sinhala',sans-serif;background:#212121;color:#ececec
 <div class="sidebar">
 <div class="logo">✨ Nova AI</div>
 <button class="new-chat" onclick="newChat()">＋ New chat</button>
-<div style="color:#888;font-size:12px;padding:8px;">Today</div>
-<div id="historyList"></div>
+<div style="color:#888;font-size:12px;padding:8px;">💾 Saved Chats</div>
+<div class="history" id="historyList"></div>
+<button onclick="clearAll()" style="background:transparent;border:1px solid #333;color:#888;padding:8px;border-radius:8px;cursor:pointer;font-family:inherit;margin-top:8px;">🗑️ Clear All History</button>
 </div>
 <div class="main">
 <div class="topbar"><span>✨ Nova AI</span><button onclick="newChat()" style="background:#2f2f2f;color:white;border:none;padding:8px 12px;border-radius:8px;">＋ New</button></div>
@@ -43,17 +50,7 @@ body{font-family:'Noto Sans Sinhala',sans-serif;background:#212121;color:#ececec
 <button id="chatBtn" onclick="setMode('chat')" style="background:white;color:black;border:none;">💬 Chat</button>
 <button id="imgBtn" onclick="setMode('image')" style="background:#2f2f2f;color:white;border:1px solid #444;">🎨 Image</button>
 </div>
-<div id="chat">
-<div id="welcome" class="welcome">
-<h1>මට මොනවද අහන්න ඕන? ✨</h1>
-<p>ඔයාට ඕන භාෂාවකින් අහන්න</p>
-<div class="suggest">
-<button onclick="askThis('සිංහලෙන් කතාවක් කියන්න')">📖 කතාවක්</button>
-<button onclick="askThis('Write a poem about Sri Lanka')">✍️ Poem එකක්</button>
-<button onclick="askThis('What is AI?')">🤖 AI කියන්නේ?</button>
-</div>
-</div>
-</div>
+<div id="chat"></div>
 <div class="input-area">
 <div class="input-box">
 <input id="input" placeholder="Message Nova AI..." onkeydown="if(event.key==='Enter') send()">
@@ -63,39 +60,73 @@ body{font-family:'Noto Sans Sinhala',sans-serif;background:#212121;color:#ececec
 </div>
 <script>
 let mode='chat';
+let chats = JSON.parse(localStorage.getItem('nova_chats') || '[]');
+let currentId = null;
+let currentMsgs = [];
+
+function saveChats(){ localStorage.setItem('nova_chats', JSON.stringify(chats)); renderHistory(); }
+function renderHistory(){
+  let list = document.getElementById('historyList');
+  if(chats.length===0){ list.innerHTML = `<div style="color:#666;font-size:13px;padding:10px;">තවම Chat නෑ.<br>Chat එකක් පටන් ගන්න!</div>`; return; }
+  list.innerHTML = chats.map(c=>`<div class="history-item ${c.id===currentId?'active':''}" onclick="loadChat('${c.id}')"><span>${c.title}</span><span class="del" onclick="event.stopPropagation(); deleteChat('${c.id}')">✕</span></div>`).join('');
+}
+function renderChat(){
+  let chat = document.getElementById('chat');
+  if(currentMsgs.length===0){
+    chat.innerHTML = `<div class="welcome"><h1>මට මොනවද අහන්න ඕන? ✨</h1><p>ඔයාට ඕන භාෂාවකින් අහන්න</p><div class="suggest"><button onclick="askThis('සිංහලෙන් කතාවක් කියන්න')">📖 කතාවක්</button><button onclick="askThis('Write a poem about Sri Lanka')">✍️ Poem එකක්</button><button onclick="askThis('What is AI?')">🤖 AI කියන්නේ?</button></div></div>`;
+    return;
+  }
+  chat.innerHTML = currentMsgs.map(m=>{
+    if(m.image) return `<div class="msg"><b>${m.role}:</b><br><img src="${m.image}"></div>`;
+    return `<div class="msg"><b>${m.role}:</b> ${m.text}</div>`;
+  }).join('');
+  chat.scrollTop = chat.scrollHeight;
+}
+function saveCurrent(){
+  if(currentMsgs.length===0) return;
+  let title = currentMsgs[0].text.slice(0,30) + (currentMsgs[0].text.length>30?'...':'');
+  let existing = chats.find(c=>c.id===currentId);
+  if(existing){ existing.title = title; existing.msgs = currentMsgs; }
+  else { currentId = Date.now().toString(); chats.unshift({id:currentId, title, msgs: currentMsgs}); }
+  saveChats();
+}
+function newChat(){ saveCurrent(); currentId=null; currentMsgs=[]; renderChat(); renderHistory(); }
+function loadChat(id){ saveCurrent(); let c = chats.find(x=>x.id===id); if(!c) return; currentId=id; currentMsgs=c.msgs; renderChat(); renderHistory(); }
+function deleteChat(id){ chats = chats.filter(c=>c.id!==id); if(currentId===id){ currentId=null; currentMsgs=[]; } saveChats(); renderChat(); }
+function clearAll(){ if(!confirm('History ඔක්කොම මකන්නද?')) return; chats=[]; currentId=null; currentMsgs=[]; saveChats(); renderChat(); }
 function setMode(m){
-mode=m;
-document.getElementById('chatBtn').style.background=m==='chat'?'white':'#2f2f2f';
-document.getElementById('chatBtn').style.color=m==='chat'?'black':'white';
-document.getElementById('imgBtn').style.background=m==='image'?'white':'#2f2f2f';
-document.getElementById('imgBtn').style.color=m==='image'?'black':'white';
-document.getElementById('input').placeholder=m==='image'?'Image එක describe කරන්න... ex: ලස්සන beach එකක්':'Message Nova AI...';
+  mode=m;
+  document.getElementById('chatBtn').style.background=m==='chat'?'white':'#2f2f2f';
+  document.getElementById('chatBtn').style.color=m==='chat'?'black':'white';
+  document.getElementById('imgBtn').style.background=m==='image'?'white':'#2f2f2f';
+  document.getElementById('imgBtn').style.color=m==='image'?'black':'white';
+  document.getElementById('input').placeholder=m==='image'?'Image එක describe කරන්න...':'Message Nova AI...';
 }
-function newChat(){document.getElementById('chat').innerHTML=`<div class="welcome"><h1>මට මොනවද අහන්න ඕන? ✨</h1><p>ඔයාට ඕන භාෂාවකින් අහන්න</p></div>`;}
-function askThis(t){document.getElementById('input').value=t;send();}
+function askThis(t){ document.getElementById('input').value=t; send(); }
 async function send(){
-let inp=document.getElementById('input');
-let text=inp.value.trim();if(!text)return;
-let w=document.getElementById('welcome');if(w)w.remove();
-let chat=document.getElementById('chat');
-chat.innerHTML+=`<div class="msg"><b>ඔයා:</b> ${text}</div>`;
-inp.value="";chat.scrollTop=chat.scrollHeight;
-chat.innerHTML+=`<div class="msg" id="typing"><b>Nova:</b> Typing... ●●●</div>`;
-chat.scrollTop=chat.scrollHeight;
-if(mode==='image'){
-let res=await fetch('/api/image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:text})});
-let data=await res.json();
-document.getElementById('typing').remove();
-if(data.image){chat.innerHTML+=`<div class="msg"><b>Nova 🎨:</b><br><img src="${data.image}"></div>`;}
-else{chat.innerHTML+=`<div class="msg"><b>Nova:</b> ${data.error||'Image එක හැදුනේ නෑ.'}</div>`;}
-chat.scrollTop=chat.scrollHeight;return;
+  let inp=document.getElementById('input');
+  let text=inp.value.trim(); if(!text) return;
+  currentMsgs.push({role:'ඔයා', text});
+  renderChat();
+  inp.value="";
+  let chat=document.getElementById('chat');
+  chat.innerHTML+=`<div class="msg" id="typing"><b>Nova:</b> Typing... ●●●</div>`;
+  chat.scrollTop=chat.scrollHeight;
+  if(mode==='image'){
+    let res=await fetch('/api/image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:text})});
+    let data=await res.json();
+    document.getElementById('typing').remove();
+    if(data.image){ currentMsgs.push({role:'Nova 🎨', image:data.image}); }
+    else{ currentMsgs.push({role:'Nova', text: data.error||'Image එක හැදුනේ නෑ.'}); }
+    renderChat(); saveCurrent(); return;
+  }
+  let res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text})});
+  let data=await res.json();
+  document.getElementById('typing').remove();
+  currentMsgs.push({role:'Nova', text: data.reply});
+  renderChat(); saveCurrent();
 }
-let res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text})});
-let data=await res.json();
-document.getElementById('typing').remove();
-chat.innerHTML+=`<div class="msg"><b>Nova:</b> ${data.reply}</div>`;
-chat.scrollTop=chat.scrollHeight;
-}
+renderHistory(); renderChat();
 </script>
 </body>
 </html>
