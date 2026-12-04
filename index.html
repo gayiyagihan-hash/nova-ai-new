@@ -12,7 +12,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:' Inter',sans-serif;background:#212121;color:#ececec;height:100dvh;display:flex;overflow:hidden;font-size:15px}
+body{font-family:' 【entity-Inter¦canonical_name=Inter】',sans-serif;background:#212121;color:#ececec;height:100dvh;display:flex;overflow:hidden;font-size:15px}
 .sidebar{width:260px;background:#171717;padding:12px;display:flex;flex-direction:column;flex-shrink:0}
 .logo{padding:10px;font-size:18px;font-weight:700}
 .new-chat{background:transparent;border:1px solid #2f2f2f;color:white;padding:11px 12px;border-radius:10px;cursor:pointer;margin:10px 0;text-align:left;font-family:inherit}
@@ -109,10 +109,8 @@ function renderHistory(){
   if(chats.length===0){ list.innerHTML=`<div style="color:#666;font-size:13px;padding:10px;">No chats yet.</div>`; return; }
   list.innerHTML=chats.map(c=>`<div class="history-item ${c.id===currentId?'active':''}" onclick="loadChat('${c.id}')"><span>${c.title}</span><span class="del" onclick="event.stopPropagation(); deleteChat('${c.id}')">✕</span></div>`).join('');
 }
-// --- CHATGPT වගේ Formula Render කරන Function එක ---
 function formatText(t){
   let mathParts = [];
-  // 1. LaTeX ටික වෙන් කරලා තියාගන්නවා - Marked එකෙන් කැඩෙන්නේ නැති වෙන්න
   let clean = t.replace(/\\\\\(/g, '\\(').replace(/\\\\\)/g, '\\)').replace(/\\\\\[/g, '\\[').replace(/\\\\\]/g, '\\]');
   clean = clean.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$/g, function(match, a, b, c, d){
     let tex = a || b || c || d;
@@ -120,15 +118,11 @@ function formatText(t){
     mathParts.push({tex: tex, display: display});
     return "@@MATH" + (mathParts.length-1) + "@@";
   });
-  // 2. Marked වලින් Table + Text Render කරනවා
   let html;
   try{ html = marked.parse(clean); }catch(e){ html = clean; }
-  // 3. ආපහු LaTeX ටික ලස්සන Formula එකක් විදියට දානවා - Code එක පේන්නේ නෑ
   html = html.replace(/@@MATH(\d+)@@/g, function(m, idx){
     let item = mathParts[parseInt(idx)];
-    try{
-      return katex.renderToString(item.tex, {displayMode: item.display, throwOnError: false, strict: false});
-    }catch(e){ return item.tex; }
+    try{ return katex.renderToString(item.tex, {displayMode: item.display, throwOnError: false, strict: false}); }catch(e){ return item.tex; }
   });
   return html;
 }
