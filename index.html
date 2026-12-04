@@ -5,47 +5,79 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nova AI</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Inter',sans-serif;background:#212121;color:#ececec;height:100dvh;display:flex;overflow:hidden}
+body{font-family:'Inter',sans-serif;background:#212121;color:#ececec;height:100dvh;display:flex;overflow:hidden;font-size:15px}
 .sidebar{width:260px;background:#171717;padding:12px;display:flex;flex-direction:column;flex-shrink:0}
-.logo{padding:10px;font-size:18px;font-weight:700}
-.new-chat{background:transparent;border:1px solid #2f2f2f;color:white;padding:12px;border-radius:10px;cursor:pointer;margin:10px 0;text-align:left;font-family:inherit}
-.history{flex:1;overflow-y:auto;margin-top:10px}
-.history-item{padding:10px;border-radius:8px;cursor:pointer;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ccc;display:flex;justify-content:space-between;gap:8px}
-.history-item:hover{background:#2f2f2f}
-.history-item.active{background:#2f2f2f}
-.del{color:#888;flex-shrink:0}
-.del:hover{color:#ff5555}
+.logo{padding:10px;font-size:18px;font-weight:700;display:flex;gap:8px;align-items:center}
+.logo-icon{width:30px;height:30px;background:#fff;color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px}
+.new-chat{background:transparent;border:1px solid #2f2f2f;color:white;padding:11px 12px;border-radius:10px;cursor:pointer;margin:10px 0;text-align:left;font-family:inherit;display:flex;gap:10px;align-items:center}
+.new-chat:hover{background:#2f2f2f}
+.history{flex:1;overflow-y:auto;margin-top:8px}
+.history-item{padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ccc;display:flex;justify-content:space-between;gap:8px}
+.history-item:hover,.history-item.active{background:#2f2f2f}
+.del{color:#666;flex-shrink:0}.del:hover{color:#ff5555}
 .main{flex:1;display:flex;flex-direction:column;min-width:0}
-.topbar{display:flex;padding:14px 16px;font-weight:700;justify-content:space-between;align-items:center;border-bottom:1px solid #2f2f2f}
-.mode-bar{display:flex;gap:8px;justify-content:center;padding:10px}
-.mode-bar button{padding:8px 16px;border-radius:20px;cursor:pointer;font-family:inherit;font-weight:600}
-#chat{flex:1;overflow-y:auto;padding:20px;max-width:800px;margin:0 auto;width:100%}
-.welcome{text-align:center;margin-top:50px;padding:0 16px}
-.welcome h1{font-size:28px;line-height:1.4}
-.welcome p{color:#999;margin-top:10px}
-.suggest{display:flex;gap:8px;justify-content:center;margin-top:20px;flex-wrap:wrap}
-.suggest button{background:#2f2f2f;border:1px solid #3a3a3a;color:#ececec;padding:10px 14px;border-radius:20px;cursor:pointer;font-family:inherit}
-.msg{padding:14px 0;line-height:1.8;word-wrap:break-word}
-.msg img{max-width:100%;border-radius:12px;margin-top:10px}
-.input-area{padding:0 16px 16px;max-width:800px;margin:0 auto;width:100%}
-.input-box{display:flex;gap:10px;background:#2f2f2f;border-radius:28px;padding:6px 6px 6px 18px;align-items:center}
-.input-box input{flex:1;background:transparent;border:none;outline:none;color:white;font-size:16px;font-family:inherit;padding:10px 0;min-width:0}
-.input-box button{width:42px;height:42px;border-radius:50%;border:none;background:white;cursor:pointer;font-size:18px;flex-shrink:0}
-@media(max-width:768px){.sidebar{display:none}.welcome h1{font-size:24px}#chat{padding:16px}}
+.topbar{display:flex;padding:12px 20px;font-weight:600;justify-content:space-between;align-items:center}
+.topbar .model{font-weight:400;color:#999;font-size:14px}
+.mode-bar{display:flex;gap:8px;justify-content:center;padding:4px 10px 10px}
+.mode-bar button{padding:7px 16px;border-radius:20px;cursor:pointer;font-family:inherit;font-weight:600;font-size:13px}
+#chat{flex:1;overflow-y:auto;padding:0 20px 20px;max-width:760px;margin:0 auto;width:100%}
+.welcome{text-align:center;margin-top:60px;padding:0 16px}
+.welcome h1{font-size:32px;font-weight:600;line-height:1.3}
+.welcome p{color:#999;margin-top:12px;font-size:15px}
+.suggest{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:600px;margin:28px auto 0;text-align:left}
+.suggest button{background:transparent;border:1px solid #2f2f2f;color:#ececec;padding:14px;border-radius:12px;cursor:pointer;font-family:inherit;text-align:left;line-height:1.5}
+.suggest button:hover{background:#2f2f2f}
+.suggest button b{display:block;margin-bottom:2px}
+/* ChatGPT වගේ Message */
+.msg-row{display:flex;gap:16px;padding:20px 0;border-bottom:1px solid #2a2a2a}
+.msg-row:last-child{border-bottom:none}
+.avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;margin-top:2px}
+.avatar.user{background:#5436DA;color:white;font-weight:600;font-size:14px}
+.avatar.ai{background:#10a37f}
+.msg-body{flex:1;min-width:0;line-height:1.75}
+.msg-body p{margin:0 0 12px}
+.msg-body ul,.msg-body ol{margin:0 0 12px 20px}
+.msg-body li{margin-bottom:6px}
+.msg-body strong{font-weight:600}
+.msg-body code{background:#3a3a3a;padding:2px 6px;border-radius:5px;font-size:13px;font-family:monospace}
+.msg-body pre{background:#0d0d0d;border:1px solid #2f2f2f;border-radius:10px;padding:14px;overflow-x:auto;margin:12px 0;position:relative}
+.msg-body pre code{background:transparent;padding:0}
+.msg-body h1,.msg-body h2,.msg-body h3{margin:16px 0 8px}
+.msg-body img{max-width:100%;border-radius:12px;margin-top:10px}
+.msg-actions{display:flex;gap:8px;margin-top:10px}
+.msg-actions button{background:transparent;border:1px solid #2f2f2f;color:#aaa;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px}
+.msg-actions button:hover{color:white;background:#2f2f2f}
+.input-area{padding:0 20px 16px;max-width:760px;margin:0 auto;width:100%}
+.input-box{display:flex;gap:10px;background:#2f2f2f;border-radius:28px;padding:6px 6px 6px 20px;align-items:flex-end;box-shadow:0 2px 10px rgba(0,0,0,0.3)}
+.input-box textarea{flex:1;background:transparent;border:none;outline:none;color:white;font-size:15px;font-family:inherit;padding:10px 0;resize:none;max-height:120px;line-height:1.5}
+.input-box button{width:36px;height:36px;border-radius:50%;border:none;background:white;cursor:pointer;font-size:16px;flex-shrink:0;margin-bottom:2px}
+.note{text-align:center;font-size:11px;color:#777;margin-top:8px}
+@media(max-width:768px){.sidebar{display:none}.welcome h1{font-size:26px}.suggest{grid-template-columns:1fr}#chat{padding:0 16px 16px}.msg-row{gap:12px}}
 </style>
 </head>
 <body>
+<div id="loginPopup" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:100;">
+  <div style="background:#171717;padding:30px;border-radius:16px;text-align:center;max-width:350px;width:90%;">
+    <div style="font-size:40px;">✨</div><h2 style="margin:10px 0;">Welcome to Nova AI</h2>
+    <p style="color:#999;font-size:14px;margin-bottom:20px;">Login to save your chats, or continue as guest.</p>
+    <button onclick="loginWithGoogle()" style="width:100%;padding:12px;border-radius:10px;border:none;background:white;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;"><img src="https://www.google.com/favicon.ico" width="18"> Continue with Google</button>
+    <button onclick="continueAsGuest()" style="width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:transparent;color:white;cursor:pointer;margin-top:10px;">Continue as Guest →</button>
+  </div>
+</div>
 <div class="sidebar">
-<div class="logo">✨ Nova AI</div>
+<div class="logo"><div class="logo-icon">✨</div> Nova AI</div>
 <button class="new-chat" onclick="newChat()">＋ New chat</button>
-<div style="color:#888;font-size:12px;padding:8px;">Saved Chats</div>
+<div style="color:#888;font-size:12px;padding:8px;">Today</div>
 <div class="history" id="historyList"></div>
-<button onclick="clearAll()" style="background:transparent;border:1px solid #333;color:#888;padding:8px;border-radius:8px;cursor:pointer;font-family:inherit;margin-top:8px;">🗑️ Clear All History</button>
+<div id="userBox" style="border-top:1px solid #2f2f2f;padding:12px 10px;margin-top:10px;display:flex;gap:10px;align-items:center;"></div>
 </div>
 <div class="main">
-<div class="topbar"><span>✨ Nova AI</span><button onclick="newChat()" style="background:#2f2f2f;color:white;border:none;padding:8px 12px;border-radius:8px;">＋ New</button></div>
+<div class="topbar"><span>Nova AI <span class="model">3.5 Flash</span></span><button onclick="newChat()" style="background:#2f2f2f;color:white;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;">＋ New</button></div>
 <div class="mode-bar">
 <button id="chatBtn" onclick="setMode('chat')" style="background:white;color:black;border:none;">💬 Chat</button>
 <button id="imgBtn" onclick="setMode('image')" style="background:#2f2f2f;color:white;border:1px solid #444;">🎨 Image</button>
@@ -53,53 +85,69 @@ body{font-family:'Inter',sans-serif;background:#212121;color:#ececec;height:100d
 <div id="chat"></div>
 <div class="input-area">
 <div class="input-box">
-<input id="input" placeholder="Message Nova AI..." onkeydown="if(event.key==='Enter') send()">
+<textarea id="input" rows="1" placeholder="Message Nova AI..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); send();}" oninput="this.style.height='auto'; this.style.height=this.scrollHeight+'px'"></textarea>
 <button onclick="send()">↑</button>
 </div>
+<div class="note">Nova AI can make mistakes. Check important info.</div>
 </div>
 </div>
 <script>
+const firebaseConfig = { apiKey: "PASTE_YOUR_API_KEY_HERE", authDomain: "PASTE_YOUR_AUTH_DOMAIN_HERE", projectId: "PASTE_YOUR_PROJECT_ID_HERE", appId: "PASTE_YOUR_APP_ID_HERE" };
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+let currentUser = null;
+function loginWithGoogle(){ const p = new firebase.auth.GoogleAuthProvider(); auth.signInWithPopup(p).then(r=>{currentUser=r.user; updateUserUI();}).catch(e=>alert(e.message)); }
+function logout(){ auth.signOut().then(()=>{currentUser=null; updateUserUI(); showLogin();}); }
+function continueAsGuest(){ document.getElementById('loginPopup').style.display='none'; }
+function showLogin(){ document.getElementById('loginPopup').style.display='flex'; }
+function updateUserUI(){
+  let box=document.getElementById('userBox');
+  if(currentUser){ box.innerHTML=`<img src="${currentUser.photoURL}" style="width:32px;height:32px;border-radius:50%;"><div style="min-width:0;"><div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${currentUser.displayName}</div><div style="font-size:11px;color:#888;">${currentUser.email}</div></div><button onclick="logout()" style="background:#2f2f2f;color:white;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;margin-left:auto;">Logout</button>`; document.getElementById('loginPopup').style.display='none'; }
+  else{ box.innerHTML=`<div style="font-weight:600;font-size:13px;">Guest User</div><button onclick="showLogin()" style="background:white;color:black;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;margin-left:auto;">Login</button>`; }
+}
 let mode='chat';
 let chats = JSON.parse(localStorage.getItem('nova_chats') || '[]');
-let currentId = null;
-let currentMsgs = [];
+let currentId=null; let currentMsgs=[];
 function saveChats(){ localStorage.setItem('nova_chats', JSON.stringify(chats)); renderHistory(); }
 function renderHistory(){
-  let list = document.getElementById('historyList');
-  if(chats.length===0){ list.innerHTML = `<div style="color:#666;font-size:13px;padding:10px;">No chats yet.<br>Start a new chat!</div>`; return; }
-  list.innerHTML = chats.map(c=>`<div class="history-item ${c.id===currentId?'active':''}" onclick="loadChat('${c.id}')"><span>${c.title}</span><span class="del" onclick="event.stopPropagation(); deleteChat('${c.id}')">✕</span></div>`).join('');
+  let list=document.getElementById('historyList');
+  if(chats.length===0){ list.innerHTML=`<div style="color:#666;font-size:13px;padding:10px;">No chats yet.</div>`; return; }
+  list.innerHTML=chats.map(c=>`<div class="history-item ${c.id===currentId?'active':''}" onclick="loadChat('${c.id}')"><span>${c.title}</span><span class="del" onclick="event.stopPropagation(); deleteChat('${c.id}')">✕</span></div>`).join('');
 }
+function formatText(t){ try{ return marked.parse(t); }catch(e){ return t.replace(/\n/g,'<br>'); } }
 function renderChat(){
-  let chat = document.getElementById('chat');
+  let chat=document.getElementById('chat');
   if(currentMsgs.length===0){
-    chat.innerHTML = `<div class="welcome"><h1>What can I help you with? ✨</h1><p>Ask in any language - Sinhala / English / Tamil</p><div class="suggest"><button onclick="askThis('Tell me a beautiful story in Sinhala')">📖 Tell a Story</button><button onclick="askThis('Write a poem about Sri Lanka')">✍️ Write a Poem</button><button onclick="askThis('What is AI? Explain simply')">🤖 What is AI?</button></div></div>`;
+    chat.innerHTML=`<div class="welcome"><h1>What can I help you with?</h1><p>Ask in any language - Sinhala / English / Tamil</p><div class="suggest"><button onclick="askThis('Tell me a beautiful story in Sinhala')"><b>📖 Story</b>Tell me a beautiful story</button><button onclick="askThis('Write a poem about Sri Lanka')"><b>✍️ Poem</b>Write a poem about Sri Lanka</button><button onclick="askThis('Explain AI simply')"><b>🤖 Learn</b>Explain AI simply</button><button onclick="askThis('Give me a business idea')"><b>💡 Idea</b>Give me a business idea</button></div></div>`;
     return;
   }
-  chat.innerHTML = currentMsgs.map(m=>{
-    if(m.image) return `<div class="msg"><b>${m.role}:</b><br><img src="${m.image}"></div>`;
-    return `<div class="msg"><b>${m.role}:</b> ${m.text}</div>`;
+  chat.innerHTML=currentMsgs.map((m,i)=>{
+    if(m.image) return `<div class="msg-row"><div class="avatar ai">✨</div><div class="msg-body"><img src="${m.image}"></div></div>`;
+    let isUser=m.role==='You';
+    return `<div class="msg-row"><div class="avatar ${isUser?'user':'ai'}">${isUser?'G':'✨'}</div><div class="msg-body">${isUser?`<p>${m.text.replace(/</g,'&lt;')}</p>`:formatText(m.text)}${!isUser?`<div class="msg-actions"><button onclick="copyText(${i})">📋 Copy</button><button onclick="likeMsg(this)">👍</button><button onclick="dislikeMsg(this)">👎</button></div>`:''}</div></div>`;
   }).join('');
-  chat.scrollTop = chat.scrollHeight;
+  chat.scrollTop=chat.scrollHeight;
 }
+function copyText(i){ navigator.clipboard.writeText(currentMsgs[i].text); alert('Copied!'); }
+function likeMsg(b){ b.style.background='#10a37f'; b.style.color='white'; }
+function dislikeMsg(b){ b.style.background='#333'; }
 function saveCurrent(){
   if(currentMsgs.length===0) return;
-  let title = currentMsgs[0].text.slice(0,30) + (currentMsgs[0].text.length>30?'...':'');
-  let existing = chats.find(c=>c.id===currentId);
-  if(existing){ existing.title = title; existing.msgs = currentMsgs; }
-  else { currentId = Date.now().toString(); chats.unshift({id:currentId, title, msgs: currentMsgs}); }
+  let title=currentMsgs[0].text.slice(0,30)+(currentMsgs[0].text.length>30?'...':'');
+  let ex=chats.find(c=>c.id===currentId);
+  if(ex){ ex.title=title; ex.msgs=currentMsgs; } else { currentId=Date.now().toString(); chats.unshift({id:currentId,title,msgs:currentMsgs}); }
   saveChats();
 }
 function newChat(){ saveCurrent(); currentId=null; currentMsgs=[]; renderChat(); renderHistory(); }
-function loadChat(id){ saveCurrent(); let c = chats.find(x=>x.id===id); if(!c) return; currentId=id; currentMsgs=c.msgs; renderChat(); renderHistory(); }
-function deleteChat(id){ chats = chats.filter(c=>c.id!==id); if(currentId===id){ currentId=null; currentMsgs=[]; } saveChats(); renderChat(); }
-function clearAll(){ if(!confirm('Delete all history?')) return; chats=[]; currentId=null; currentMsgs=[]; saveChats(); renderChat(); }
+function loadChat(id){ saveCurrent(); let c=chats.find(x=>x.id===id); if(!c) return; currentId=id; currentMsgs=c.msgs; renderChat(); renderHistory(); }
+function deleteChat(id){ chats=chats.filter(c=>c.id!==id); if(currentId===id){currentId=null;currentMsgs=[];} saveChats(); renderChat(); }
 function setMode(m){
   mode=m;
   document.getElementById('chatBtn').style.background=m==='chat'?'white':'#2f2f2f';
   document.getElementById('chatBtn').style.color=m==='chat'?'black':'white';
   document.getElementById('imgBtn').style.background=m==='image'?'white':'#2f2f2f';
   document.getElementById('imgBtn').style.color=m==='image'?'black':'white';
-  document.getElementById('input').placeholder=m==='image'?'Describe an image... ex: beautiful beach':'Message Nova AI...';
+  document.getElementById('input').placeholder=m==='image'?'Describe an image...':'Message Nova AI...';
 }
 function askThis(t){ document.getElementById('input').value=t; send(); }
 async function send(){
@@ -107,25 +155,26 @@ async function send(){
   let text=inp.value.trim(); if(!text) return;
   currentMsgs.push({role:'You', text});
   renderChat();
-  inp.value="";
+  inp.value=""; inp.style.height='auto';
   let chat=document.getElementById('chat');
-  chat.innerHTML+=`<div class="msg" id="typing"><b>Nova:</b> Typing... ●●●</div>`;
+  let typingId='typing-'+Date.now();
+  chat.innerHTML+=`<div class="msg-row" id="${typingId}"><div class="avatar ai">✨</div><div class="msg-body">● ● ●</div></div>`;
   chat.scrollTop=chat.scrollHeight;
   if(mode==='image'){
     let res=await fetch('/api/image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:text})});
     let data=await res.json();
-    document.getElementById('typing').remove();
-    if(data.image){ currentMsgs.push({role:'Nova 🎨', image:data.image}); }
-    else{ currentMsgs.push({role:'Nova', text: data.error||'Failed to generate image.'}); }
+    document.getElementById(typingId).remove();
+    if(data.image){ currentMsgs.push({role:'Nova 🎨', image:data.image}); } else { currentMsgs.push({role:'Nova', text:data.error||'Failed.'}); }
     renderChat(); saveCurrent(); return;
   }
   let res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text})});
   let data=await res.json();
-  document.getElementById('typing').remove();
-  currentMsgs.push({role:'Nova', text: data.reply});
+  document.getElementById(typingId).remove();
+  currentMsgs.push({role:'Nova', text:data.reply});
   renderChat(); saveCurrent();
 }
-renderHistory(); renderChat();
+auth.onAuthStateChanged(u=>{ currentUser=u; updateUserUI(); if(!u) showLogin(); });
+renderHistory(); renderChat(); updateUserUI();
 </script>
 </body>
 </html>
