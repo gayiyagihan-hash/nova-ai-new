@@ -1,13 +1,15 @@
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: "Method not allowed" });
-  const prompt = req.body.prompt || "";
-  if (!prompt) return res.json({ error: "Prompt එකක් දාන්න." });
+  const prompt = req.body.prompt;
+  if (!prompt) return res.json({ error: "No prompt" });
+
   try {
-    // Free Image API - Pollinations - Key එකක් ඕන නෑ
+    // Turbo Model - Free, Fast, Busy වෙන්නේ අඩුවෙන්
+    const encoded = encodeURIComponent(prompt);
     const seed = Math.floor(Math.random() * 1000000);
-    const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&seed=${seed}&model=flux&nologo=true`;
+    const imageUrl = "https://image.pollinations.ai/prompt/" + encoded + "?model=turbo&width=1024&height=1024&seed=" + seed + "&nologo=true&private=true";
     return res.json({ image: imageUrl });
   } catch (e) {
-    return res.json({ error: e.message });
+    return res.json({ error: "Image Error: " + e.message });
   }
 };
