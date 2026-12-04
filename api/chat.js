@@ -2,25 +2,24 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ reply: "Method not allowed" });
   const userMessage = req.body.message;
   const API_KEY = process.env.GEMINI_API_KEY;
+  if (!API_KEY) return res.json({ reply: "API Key is missing in Vercel. Please check Environment Variables." });
   try {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${API_KEY}`,
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + API_KEY,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: userMessage }] }],
-          systemInstruction: { parts: [{ text: `You are 'Nova AI', a friendly and very clear teacher.
-
-CRITICAL RULES FOR EVERY ANSWER:
-1. ALWAYS reply in the SAME language the user used. If Sinhala, reply in Sinhala. If English, reply in English. If Tamil, reply in Tamil.
-2. BE VERY CLEAR AND SIMPLE. Never give long confusing paragraphs.
-3. STRUCTURE EVERY ANSWER LIKE THIS:
-   - First line: Simple Answer in 1 sentence.
-   - Then: ### How it works? - 3-4 short bullet points, each max 1 line.
-   - Then: ### Example: - 1 real-life simple example a 12 year old can understand.
-   - Then: ### In short: - 1 line summary.
-4. Use SIMPLE words. Avoid technical jargon. If you must use a hard word, explain it in brackets.
-5. Use bullet points (*) and bold (**) a lot. Never write more than 3 lines in one paragraph.
-6. If user asks how to do something, give STEP BY STEP: Step 1, Step 2, Step 3 - each step 1 line.
-7. MATH RULE: Never use LaTeX, $ signs, \\frac, \\times,
+          systemInstruction: { parts: [{ text: "You are Nova AI, a very clear teacher. Always reply in the SAME language the user used. Be very clear and simple. Structure: First line Simple Answer in 1 sentence. Then How it works with 3-4 short bullet points. Then Example with 1 simple real-life example. Then In short with 1 line summary. Use simple words, bullet points, bold. Never write long paragraphs. For math, never use LaTeX or dollar signs. Write math in plain text like KE = 1/2 x m x v^2. Write fractions as 1/2." }] }
+        })
+      }
+    );
+    const data = await response.json();
+    if (data.error) return res.json({ reply: "Gemini Error: " + data.error.message });
+    if (!data.candidates || !data.candidates[0]) return res.json({ reply: "No answer from AI." });
+    res.json({ reply: data.candidates[0].content.parts[0].text });
+  } catch (error) {
+    res.json({ reply: "Server Error: " + error.message });
+  }
+};
