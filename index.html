@@ -47,6 +47,7 @@ body{font-family:'【entity-Inter¦canonical_name=Inter】',sans-serif;backgroun
 .msg-body th{background:#2f2f2f;font-weight:600}
 .msg-body tr:nth-child(even){background:#2a2a2a}
 .msg-body img{max-width:100%;border-radius:12px}
+.msg-body .katex{font-size:1.1em}
 .msg-actions{display:flex;gap:8px;margin-top:10px}
 .msg-actions button{background:transparent;border:1px solid #2f2f2f;color:#aaa;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px}
 .input-area{padding:0 20px 16px;max-width:800px;margin:0 auto;width:100%}
@@ -109,7 +110,10 @@ function renderHistory(){
   if(chats.length===0){ list.innerHTML=`<div style="color:#666;font-size:13px;padding:10px;">No chats yet.</div>`; return; }
   list.innerHTML=chats.map(c=>`<div class="history-item ${c.id===currentId?'active':''}" onclick="loadChat('${c.id}')"><span>${c.title}</span><span class="del" onclick="event.stopPropagation(); deleteChat('${c.id}')">✕</span></div>`).join('');
 }
-function formatText(t){ try{ return marked.parse(t); }catch(e){ return t; } }
+function formatText(t){
+  let clean = t.replace(/\\\\\(/g, '\\(').replace(/\\\\\)/g, '\\)').replace(/\\\\\[/g, '\\[').replace(/\\\\\]/g, '\\]');
+  try{ return marked.parse(clean); }catch(e){ return clean; }
+}
 function renderChat(){
   let chat=document.getElementById('chat');
   if(currentMsgs.length===0){
@@ -129,9 +133,10 @@ function renderChat(){
         {left: '\\(', right: '\\)', display: false},
         {left: '$', right: '$', display: false}
       ],
-      throwOnError: false
+      throwOnError: false,
+      strict: false
     });
-  } catch(e) {}
+  } catch(e) { console.log("KaTeX error", e); }
   chat.scrollTop=chat.scrollHeight;
 }
 function copyText(i){ navigator.clipboard.writeText(currentMsgs[i].text); alert('Copied!'); }
