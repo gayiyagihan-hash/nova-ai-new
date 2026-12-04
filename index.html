@@ -47,8 +47,9 @@ body{font-family:' 【entity-Inter¦canonical_name=Inter】',sans-serif;backgrou
 .msg-body tr:nth-child(even){background:#2a2a2a}
 .msg-body img{max-width:100%;border-radius:12px}
 .msg-body .katex{font-size:1.15em}
-.msg-actions{display:flex;gap:8px;margin-top:10px}
-.msg-actions button{background:transparent;border:1px solid #2f2f2f;color:#aaa;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px}
+.msg-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.msg-actions button{background:transparent;border:1px solid #2f2f2f;color:#aaa;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px}
+.msg-actions button:hover{background:#2f2f2f;color:white}
 .input-area{padding:0 20px 16px;max-width:800px;margin:0 auto;width:100%}
 .input-box{display:flex;gap:10px;background:#2f2f2f;border-radius:28px;padding:6px 6px 6px 20px;align-items:flex-end}
 .input-box textarea{flex:1;background:transparent;border:none;outline:none;color:white;font-size:15px;font-family:inherit;padding:10px 0;resize:none;max-height:120px}
@@ -133,13 +134,28 @@ function renderChat(){
     return;
   }
   chat.innerHTML=currentMsgs.map((m,i)=>{
-    if(m.image) return `<div class="msg-row"><div class="avatar ai">✨</div><div class="msg-body"><img src="${m.image}"></div></div>`;
+    if(m.image) return `<div class="msg-row"><div class="avatar ai">✨</div><div class="msg-body"><img src="${m.image}"><div class="msg-actions"><button onclick="downloadImage('${m.image}')">📥 Download Image</button><button onclick="window.open('${m.image}','_blank')">🔍 Full View</button></div></div></div>`;
     let isUser=m.role==='You';
     return `<div class="msg-row"><div class="avatar ${isUser?'user':'ai'}">${isUser?'G':'✨'}</div><div class="msg-body">${isUser?`<p>${m.text}</p>`:formatText(m.text)}${!isUser?`<div class="msg-actions"><button onclick="copyText(${i})">📋 Copy</button></div>`:''}</div></div>`;
   }).join('');
   chat.scrollTop=chat.scrollHeight;
 }
 function copyText(i){ navigator.clipboard.writeText(currentMsgs[i].text); alert('Copied!'); }
+async function downloadImage(url){
+  try{
+    const res = await fetch(url);
+    const blob = await res.blob();
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'nova-ai-image-' + Date.now() + '.jpg';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    alert('Image Downloaded! 📥');
+  }catch(e){
+    window.open(url, '_blank');
+  }
+}
 function saveCurrent(){
   if(currentMsgs.length===0) return;
   let title=currentMsgs[0].text.slice(0,30)+(currentMsgs[0].text.length>30?'...':'');
